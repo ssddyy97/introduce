@@ -1,0 +1,4 @@
+/* static/style.css */
+body{font-family:system-ui,Segoe UI,Roboto,'Noto Sans KR',sans-serif;color:#0f172a}
+.container{max-width:1100px;margin:0 auto;padding:0 16px}
+.card{background:#fff;border:1px solid #eef2f6;border-radius:14px;padding:16px}

@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+{% block content %}
+
+<header class="section-head">
+  <h3 class="title"><i data-lucide="sparkles"></i> 분석 결과</h3>
+  <p class="subtitle">AI가 생성한 맞춤 진단입니다.</p>
+</header>
+
+{% if info and info.status == "done" %}
+  {% set r = r if r is defined else info.result %}
+
+  <!-- 추천 진로 -->
+  <section class="card hero">
+    <div class="hero-icon"><i data-lucide="award"></i></div>
+    <div class="hero-body">
+      <div class="hero-label">추천 진로</div>
+      <div class="hero-role">{{ r.get("recommended_role","-") }}</div>
+    </div>
+  </section>
+
+  <div class="grid">
+    <!-- 강점 -->
+    <section class="card">
+      <h4 class="card-title"><i data-lucide="thumbs-up"></i> 강점</h4>
+      <ul class="pill-list good">
+        {% for s in r.get("strengths", []) %}
+          <li class="pill"><i data-lucide="check-circle-2"></i>{{ s }}</li>
+        {% endfor %}
+        {% if (r.get("strengths", []) | length) == 0 %}
+          <li class="muted">등록된 강점이 없습니다.</li>
+        {% endif %}
+      </ul>
+    </section>
+
+    <!-- 약점 -->
+    <section class="card">
+      <h4 class="card-title"><i data-lucide="alert-triangle"></i> 약점</h4>
+      <ul class="pill-list bad">
+        {% for w in r.get("weaknesses", []) %}
+          <li class="pill"><i data-lucide="x-octagon"></i>{{ w }}</li>
+        {% endfor %}
+        {% if (r.get("weaknesses", []) | length) == 0 %}
+          <li class="muted">등록된 약점이 없습니다.</li>
+        {% endif %}
+      </ul>
+    </section>
+
+    <!-- 조언 -->
+    <section class="card">
+      <h4 class="card-title"><i data-lucide="notebook-pen"></i> 조언</h4>
+      <pre class="advice">{{ r.get("advice","-") }}</pre>
+    </section>
+
+    <!-- 레이더 점수 (도형 차트) -->
+    <section class="card">
+      <h4 class="card-title"><i data-lucide="radar"></i> 레이더 점수</h4>
+      <canvas id="radarChart" height="260"></canvas>
+      {% set radar = r.get("radar_scores", {}) %}
+      <script>
+        // 템플릿에서 라벨/값 추출
+        const RADAR_LABELS = {{ radar.keys() | list | tojson }};
+        const RADAR_VALUES = {{ radar.values() | list | tojson }};
+      </script>
+    </section>
+  </div>
+
+{% elif info and info.status == "error" %}
+  <section class="card error">
+    <h4 class="card-title"><i data-lucide="circle-alert"></i> 오류</h4>
+    <p>{{ info.error }}</p>
+  </section>
+
+{% else %}
+  <section class="card">
+    <h4 class="card-title"><i data-lucide="help-circle"></i> 상태 없음</h4>
+    <p>작업 상태를 찾을 수 없습니다. <a href="/service">다시 시도</a></p>
+  </section>
+{% endif %}
+
+<div class="actions">
+  <a class="btn btn-ghost" href="/service"><i data-lucide="edit"></i> 다시 입력</a>
+    <a class="btn" href="/cover?job={{ job }}"><i data-lucide="notebook-pen"></i> 자기소개서 작성</a>
+  <a class="btn btn-primary" href="/home"><i data-lucide="home"></i> 홈으로</a>
+</div>
+
+<style>
+  .section-head { margin: 8px 0 18px }
+  .section-head .title { display:flex; gap:8px; align-items:center; margin:0 }
+  .section-head .subtitle { margin:6px 0 0; color:#666 }
+  .grid { display:grid; gap:14px; grid-template-columns: repeat(auto-fit, minmax(280px,1fr)); }
+  .card { background:#fff; border:1px solid #eee; border-radius:14px; padding:14px; box-shadow: 0 6px 18px rgba(0,0,0,.04); }
+  .card.error { border-color:#ffd1d1; background:#fff6f6; }
+  .card-title { display:flex; align-items:center; gap:8px; margin:0 0 10px; }
+  .hero { display:flex; align-items:center; gap:14px; padding:16px 18px; border:1px solid #dff2ff; background:#f5fbff; }
+  .hero-icon { width:42px; height:42px; border-radius:50%; display:grid; place-items:center; background:#e6f3ff; }
+  .hero-icon svg { width:22px; height:22px; }
+  .hero-label { font-size:12px; color:#688; letter-spacing:.2px; }
+  .hero-role { font-weight:700; font-size:18px; }
+  .pill-list { list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:8px; }
+  .pill { display:flex; gap:8px; align-items:flex-start; padding:8px 10px; border-radius:10px; border:1px solid transparent; background:#fafafa; }
+  .pill-list.good .pill { border-color:#e2f3e6; background:#f6fff7; }
+  .pill-list.bad .pill { border-color:#ffe5e5; background:#fff8f8; }
+  .muted { color:#888; }
+  .advice { white-space:pre-wrap; margin:0; }
+  .actions { display:flex; gap:10px; justify-content:flex-end; margin-top:16px; }
+  .btn { display:inline-flex; align-items:center; gap:8px; text-decoration:none; padding:10px 12px; border-radius:10px; border:1px solid #ddd; }
+  .btn-ghost { background:#fff; }
+  .btn-primary { background:#5a67ff; color:#fff; border-color:#5a67ff; }
+</style>
+
+<!-- 라이브러리: Lucide & Chart.js (base.html에서 로딩 중이면 중복 제거 가능) -->
+<script src="https://unpkg.com/lucide@latest"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  lucide.createIcons();
+
+  // 빈 데이터 방지
+  const labels = Array.isArray(RADAR_LABELS) && RADAR_LABELS.length ? RADAR_LABELS : ["전공_적합성","학업_성취도","어학_경쟁력","자격증_보유","실무_경험"];
+  const values = Array.isArray(RADAR_VALUES) && RADAR_VALUES.length ? RADAR_VALUES : [0,0,0,0,0];
+
+  const ctx = document.getElementById('radarChart');
+  if (ctx) {
+    new Chart(ctx, {
+      type: 'radar',
+      data: {
+        labels: labels,
+        datasets: [{
+          label: '점수(0~5)',
+          data: values,
+          fill: true,
+          // 색상은 기본 팔레트 사용 (명시 색상 미지정)
+          pointRadius: 3,
+          borderWidth: 2,
+          tension: 0.25
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { display: false },
+          tooltip: { enabled: true }
+        },
+        scales: {
+          r: {
+            suggestedMin: 0,
+            suggestedMax: 5,
+            ticks: { stepSize: 1 },
+            grid: { circular: true }
+          }
+        },
+        elements: {
+          line: { borderJoinStyle: 'round' }
+        }
+      }
+    });
+  }
+</script>
+
+{% endblock %}

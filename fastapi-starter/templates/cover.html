@@ -1,0 +1,250 @@
+{% extends "base.html" %}
+{% block content %}
+<header class="section-head nicer-head">
+  <div class="head-left">
+    <div class="eyebrow"><i data-lucide="wand-sparkles"></i> AI COVER LETTER</div>
+    <h3><i data-lucide="file-text"></i> 자기소개서 작성</h3>
+    <p>분석 결과와 <strong>선택 키워드</strong>를 반영해 항목별 초안을 빠르게 생성하세요.</p>
+  </div>
+  <div class="head-right">
+    <a class="btn btn-ghost" href="/result?job={{ request.query_params.get('job') }}"><i data-lucide="arrow-left"></i> 결과로</a>
+    <button class="btn btn-primary" id="btn-save"><i data-lucide="save"></i> 임시 저장</button>
+     <button class="btn btn-primary" id="btn-finish">
+    <i data-lucide="check-circle"></i> 작성 완료
+  </button>
+  </div>
+</header>
+
+{% set job_id = request.query_params.get("job") %}
+{% set info = info or {} %}
+{% set r = info.get("result", {}) %}
+
+<div class="cv-wrapper">
+  <!-- 키워드 카테고리 -->
+  <section class="card section">
+    <div class="section-title">
+      <h4><i data-lucide="sparkles"></i> 강조 키워드 선택</h4>
+      <span class="hint">최대 5개까지 선택 가능 (3개 권장)</span>
+    </div>
+
+    <div id="keyword-chips" class="chips">
+      {% set CATS = [
+        ("성실성","clipboard-check"),
+        ("꼼꼼함","check-square"),
+        ("창의성","beaker"),
+        ("문제해결","wrench"),
+        ("협업","users"),
+        ("리더십","flag"),
+        ("주도성","bolt"),
+        ("책임감","shield-check"),
+        ("커뮤니케이션","messages-square")
+      ] %}
+      {% for label,icon in CATS %}
+        <input id="kw-{{ loop.index }}" type="checkbox" class="chip-input" value="{{ label }}">
+        <label class="chip" for="kw-{{ loop.index }}">
+          <i data-lucide="{{ icon }}"></i> {{ label }}
+          <span class="checkmark"><i data-lucide="check"></i></span>
+        </label>
+      {% endfor %}
+    </div>
+
+    <div class="kw-row">
+      <input id="kw-custom" type="text" placeholder="직접 키워드 추가 (예: 데이터 기반, 배려심)" />
+      <button class="btn btn-ghost" id="btn-add-custom"><i data-lucide="plus"></i> 추가</button>
+      <button class="btn btn-primary" id="btn-ai-generate"><i data-lucide="wand-2"></i> 선택 키워드로 AI 자동 작성</button>
+    </div>
+  </section>
+
+  <!-- 자소서 4대 항목 (세로형으로) -->
+  <section class="cv-fields">
+    <div class="card field-card">
+      <label class="field-label"><i data-lucide="goal"></i> 1. 지원 동기</label>
+      <textarea id="cv-motive" rows="10" placeholder="지원 동기를 입력하거나 자동 작성 버튼을 사용하세요." oninput="updateCount(this)"></textarea>
+      <div class="meta"><span class="count">0</span> / 1200</div>
+    </div>
+
+    <div class="card field-card">
+      <label class="field-label"><i data-lucide="rocket"></i> 2. 입사 후 포부</label>
+      <textarea id="cv-vision" rows="10" placeholder="입사 후 포부를 입력하거나 자동 작성 버튼을 사용하세요." oninput="updateCount(this)"></textarea>
+      <div class="meta"><span class="count">0</span> / 1200</div>
+    </div>
+
+    <div class="card field-card">
+      <label class="field-label"><i data-lucide="book-open-text"></i> 3. 성장 배경</label>
+      <textarea id="cv-background" rows="10" placeholder="성장 배경을 입력하거나 자동 작성 버튼을 사용하세요." oninput="updateCount(this)"></textarea>
+      <div class="meta"><span class="count">0</span> / 1200</div>
+    </div>
+
+    <div class="card field-card">
+      <label class="field-label"><i data-lucide="smile-plus"></i> 4. 성격 및 장단점</label>
+      <textarea id="cv-personality" rows="10" placeholder="성격 및 장단점을 입력하거나 자동 작성 버튼을 사용하세요." oninput="updateCount(this)"></textarea>
+      <div class="meta"><span class="count">0</span> / 1200</div>
+    </div>
+  </section>
+</div>
+
+<script>
+  // lucide 아이콘
+  window.lucide && lucide.createIcons();
+
+  const jobId = "{{ job_id or '' }}";
+
+  function updateCount(el){
+    const wrap = el.closest('.field-card');
+    if(!wrap) return;
+    const c = wrap.querySelector('.count');
+    if(c) c.textContent = el.value.length;
+  }
+
+  document.querySelectorAll('textarea').forEach(updateCount);
+
+  document.getElementById('btn-add-custom').addEventListener('click', (e) => {
+    e.preventDefault();
+    const v = (document.getElementById('kw-custom').value || '').trim();
+    if (!v) return;
+    const id = 'kw-custom-' + Date.now();
+    const wrap = document.getElementById('keyword-chips');
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.className = 'chip-input';
+    input.id = id; input.value = v; input.checked = true;
+
+    const label = document.createElement('label');
+    label.className = 'chip';
+    label.setAttribute('for', id);
+    label.innerHTML = '<i data-lucide="tag"></i> ' + v + '<span class="checkmark"><i data-lucide="check"></i></span>';
+    wrap.appendChild(input); wrap.appendChild(label);
+    document.getElementById('kw-custom').value = '';
+    window.lucide && lucide.createIcons();
+  });
+
+  function collectKeywords() {
+    return Array.from(document.querySelectorAll('.chip-input:checked')).map(i => i.value).slice(0, 5);
+  }
+
+  document.getElementById('btn-ai-generate').addEventListener('click', async () => {
+    if (!jobId) return alert('작업 ID가 없습니다. 결과 페이지에서 이동해 주세요.');
+    const selected = collectKeywords();
+    if (selected.length === 0 && !confirm('선택한 키워드가 없습니다. 기본 분석만으로 생성할까요?')) return;
+
+    const btn = document.getElementById('btn-ai-generate');
+    const orig = btn.innerHTML;
+    btn.disabled = true; btn.innerHTML = '<i data-lucide="loader-2" class="spin"></i> 생성 중...'; window.lucide && lucide.createIcons();
+
+    try {
+      const res = await fetch('/api/cover/auto', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ job: jobId, keywords: selected })
+      });
+      const data = await res.json();
+      if (data.error) return alert('오류: ' + data.error);
+
+      const cv = data.cv || {};
+      document.getElementById('cv-motive').value      = cv['지원_동기'] || '';
+      document.getElementById('cv-vision').value      = cv['입사_후_포부'] || '';
+      document.getElementById('cv-background').value  = cv['성장_배경'] || '';
+      document.getElementById('cv-personality').value = cv['성격_및_장단점'] || '';
+      document.querySelectorAll('textarea').forEach(updateCount);
+    } catch (e) {
+      alert('요청 실패: ' + e);
+    } finally {
+      btn.disabled = false; btn.innerHTML = orig; window.lucide && lucide.createIcons();
+    }
+  });
+
+  document.getElementById('btn-save').addEventListener('click', () => {
+    const payload = {
+      motive: document.getElementById('cv-motive').value,
+      vision: document.getElementById('cv-vision').value,
+      background: document.getElementById('cv-background').value,
+      personality: document.getElementById('cv-personality').value,
+      keywords: collectKeywords()
+    };
+    localStorage.setItem('cvDraft:' + jobId, JSON.stringify(payload));
+    alert('임시 저장되었습니다.');
+  });
+   document.getElementById('btn-finish').addEventListener('click', async () => {
+    const payload = {
+      job: "{{ job_id or '' }}",
+      motive: document.getElementById('cv-motive').value,
+      vision: document.getElementById('cv-vision').value,
+      background: document.getElementById('cv-background').value,
+      personality: document.getElementById('cv-personality').value,
+      keywords: collectKeywords()
+    };
+
+    if (!payload.motive && !payload.vision) {
+      alert('자기소개서가 비어 있습니다.');
+      return;
+    }
+
+    const res = await fetch('/cover/submit', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload)
+    });
+
+    if (res.ok) {
+      const data = await res.json();
+      location.href = `/cover/result?job=${data.job}`;
+    } else {
+      alert('저장 중 오류가 발생했습니다.');
+    }
+  });
+
+</script>
+
+<style>
+  .nicer-head{
+    display:flex; align-items:end; justify-content:space-between; gap:16px; flex-wrap:wrap;
+    padding: 12px 0 8px; border-bottom:1px solid #eef0f4; margin-bottom:12px;
+  }
+  .eyebrow{ font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:#6b7280; display:flex; gap:6px; align-items:center }
+  .head-right{ display:flex; gap:8px; align-items:center }
+  .cv-wrapper{ display:grid; gap:20px; }
+
+  .section{ padding:16px; }
+  .section-title{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px }
+  .section-title h4{ margin:0; display:flex; align-items:center; gap:8px }
+  .hint{ color:#6b7280; font-size:.9rem }
+
+  .chips { display:flex; flex-wrap:wrap; gap:10px }
+  .chip-input { display:none }
+  .chip {
+    display:inline-flex; align-items:center; gap:8px;
+    padding:10px 14px; border:1px solid #e5e7eb; border-radius:999px;
+    background:#fff; cursor:pointer; user-select:none; transition: all .15s ease;
+    position:relative;
+  }
+  .chip:hover { background:#f9fafb; transform: translateY(-1px); }
+  .chip .checkmark{ 
+    display:none; margin-left:4px; width:18px; height:18px; border-radius:50%;
+    background:#2563eb; color:#fff; align-items:center; justify-content:center;
+  }
+  .chip-input:checked + .chip { 
+    background:linear-gradient(180deg,#eef6ff,#fff); 
+    border-color:#93c5fd; color:#0b5bd3; box-shadow:0 2px 0 rgba(37,99,235,.12);
+  }
+  .chip-input:checked + .chip .checkmark{ display:inline-flex }
+
+  .kw-row { display:flex; gap:10px; align-items:center; margin-top:12px; flex-wrap:wrap }
+  .kw-row input { flex:1; min-width:220px; padding:10px 12px; border:1px solid #e5e7eb; border-radius:10px }
+
+  .cv-fields{ display:flex; flex-direction:column; gap:20px; }
+  .field-card{ display:flex; flex-direction:column; gap:8px; padding:18px; }
+  .field-label{ display:block; margin-bottom:4px; font-weight:700; color:#111827; display:flex; gap:8px; align-items:center; font-size:1.05rem; }
+  textarea{ width:100%; padding:14px 16px; border:1px solid #e5e7eb; border-radius:12px; resize:vertical; min-height:220px; font:inherit; line-height:1.5; }
+  textarea:focus{ outline:none; border-color:#94a3b8; box-shadow:0 0 0 3px rgba(90,103,255,.12) }
+  .meta{ display:flex; justify-content:flex-end; color:#6b7280; font-size:.9rem }
+
+  .btn{ display:inline-flex; align-items:center; gap:8px; padding:10px 14px; border-radius:10px; border:1px solid #e5e7eb; background:#fff; text-decoration:none; cursor:pointer }
+  .btn-ghost{ background:#fff }
+  .btn-primary{ background:#5a67ff; color:#fff; border-color:#5a67ff }
+  .btn[disabled]{ opacity:.7; cursor:not-allowed }
+  .spin{ animation:sp 1s linear infinite; }
+  @keyframes sp{ to{ transform:rotate(360deg);} }
+
+  .card{ box-shadow: 0 4px 18px rgba(0,0,0,.04); border:1px solid #eef0f4; border-radius:14px; background:#fff }
+</style>
+{% endblock %}

@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block content %}
+
+<header class="section-head">
+  <h3><i data-lucide="file-text"></i> 정보 입력</h3>
+  <p>학력 · 어학/자격 · 경력 · 교육 정보를 입력하세요.</p>
+  {% if request.query_params.get('err') %}
+    <p style="color:#b00020;font-weight:600">{{ request.query_params.get('err') }}</p>
+  {% endif %}
+</header>
+
+<form class="spec-form" method="post" action="/analyze" id="specForm">
+  <!-- 학력 -->
+  <section class="field-card">
+    <h4><i data-lucide="graduation-cap"></i> 학력</h4>
+    <div class="grid">
+      <label>학사 구분
+        <select name="b_type">
+          <option>4년제 대학교</option><option>2/3년제 전문대학</option><option>해외 대학</option>
+        </select>
+      </label>
+      <label>학사 학교 <input type="text" name="b_sch" /></label>
+      <label>학사 학과 <input type="text" name="b_dept" /></label>
+      <label>학사 학점 <input type="text" name="b_gpa" placeholder="예) 3.8/4.5"/></label>
+
+      <label>석사 학교 <input type="text" name="m_sch" /></label>
+      <label>석사 학과 <input type="text" name="m_dept" /></label>
+      <label>석사 학점 <input type="text" name="m_gpa" /></label>
+
+      <label>박사 학교 <input type="text" name="p_sch" /></label>
+      <label>박사 학과 <input type="text" name="p_dept" /></label>
+      <label>박사 학점 <input type="text" name="p_gpa" /></label>
+    </div>
+  </section>
+
+  <!-- 어학/자격/성향 -->
+  <section class="field-card">
+    <h4><i data-lucide="badge-check"></i> 어학 · 자격증 · 성향</h4>
+    <div class="grid">
+      <label>토익 <input type="number" name="toeic" min="0" max="990" value="0" /></label>
+      <label>오픽
+        <select name="opic">
+          <option>AL</option><option>IH</option><option>IM</option><option>IL</option>
+          <option>NH</option><option>NL</option><option>NM</option><option selected>미입력</option>
+        </select>
+      </label>
+      <label style="grid-column:span 3">자격증
+        <input type="text" name="certs" placeholder="예) 정보처리기사, ADsP, SQLD" />
+      </label>
+      <label style="grid-column:span 3">개인 성향/강점
+        <textarea name="self_intro" rows="3" placeholder="예) 꼼꼼함, 문제해결 끈기..."></textarea>
+      </label>
+    </div>
+  </section>
+
+  <!-- 경력 -->
+  <section class="field-card">
+    <h4><i data-lucide="briefcase"></i> 경력 (최대 3건)</h4>
+    <div class="grid">
+      <label>경력1 기간 <input type="text" name="career1_period" placeholder="2021.03–2024.08 / 3년6개월" /></label>
+      <label>회사 <input type="text" name="career1_company" /></label>
+      <label>직무 <input type="text" name="career1_role" /></label>
+
+      <label>경력2 기간 <input type="text" name="career2_period" /></label>
+      <label>회사 <input type="text" name="career2_company" /></label>
+      <label>직무 <input type="text" name="career2_role" /></label>
+
+      <label>경력3 기간 <input type="text" name="career3_period" /></label>
+      <label>회사 <input type="text" name="career3_company" /></label>
+      <label>직무 <input type="text" name="career3_role" /></label>
+    </div>
+  </section>
+
+  <!-- 교육 -->
+  <section class="field-card">
+    <h4><i data-lucide="book-marked"></i> 교육 이수 (최대 3건)</h4>
+    <div class="grid">
+      <label>교육1 기관 <input type="text" name="edu1_org" placeholder="예) K-Digital" /></label>
+      <label>교육1 명 <input type="text" name="edu1_course" placeholder="예) AI 엔지니어 부트캠프" /></label>
+      <label style="grid-column:span 2">교육1 기간 <input type="text" name="edu1_period" placeholder="2024.03–2024.08 / 6개월" /></label>
+
+      <label>교육2 기관 <input type="text" name="edu2_org" /></label>
+      <label>교육2 명 <input type="text" name="edu2_course" /></label>
+      <label style="grid-column:span 2">교육2 기간 <input type="text" name="edu2_period" /></label>
+
+      <label>교육3 기관 <input type="text" name="edu3_org" /></label>
+      <label>교육3 명 <input type="text" name="edu3_course" /></label>
+      <label style="grid-column:span 2">교육3 기간 <input type="text" name="edu3_period" /></label>
+    </div>
+  </section>
+
+  <div class="form-actions">
+    <a class="btn btn-ghost" href="/home"><i data-lucide="arrow-left"></i> 홈으로</a>
+    <button class="btn btn-primary" type="submit"><i data-lucide="sparkles"></i> 분석 시작</button>
+  </div>
+</form>
+
+<style>
+  .spec-form{display:flex;flex-direction:column;gap:16px}
+  .field-card{background:#fff;border:1px solid #eef2f6;border-radius:14px;padding:16px;box-shadow:0 2px 10px rgba(10,16,34,.04)}
+  .field-card h4{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+  .grid{display:grid;gap:12px;grid-template-columns:repeat(12,1fr)}
+  .grid > label{grid-column:span 3;display:flex;flex-direction:column;gap:6px;font-size:14px}
+  .grid input,.grid select,.grid textarea{padding:10px;border:1px solid #e2e8f0;border-radius:10px}
+  @media (max-width:900px){ .grid > label{grid-column:span 6} }
+  @media (max-width:600px){ .grid > label{grid-column:span 12} }
+  .form-actions{display:flex;gap:10px;justify-content:flex-end}
+  .btn{display:inline-flex;align-items:center;gap:6px;padding:12px 16px;border-radius:12px;text-decoration:none;font-weight:600}
+  .btn-primary{background:#0ea5e9;color:#fff;box-shadow:0 6px 16px rgba(14,165,233,.25)}
+  .btn-ghost{background:#eef2f6}
+</style>
+
+<script>
+  // 클라이언트 최소 검증
+  document.getElementById('specForm').addEventListener('submit', function(e){
+    const b = this.querySelector('input[name="b_sch"]').value.trim();
+    const m = this.querySelector('input[name="m_sch"]').value.trim();
+    const p = this.querySelector('input[name="p_sch"]').value.trim();
+    if(!b && !m && !p){
+      e.preventDefault();
+      alert('학사/석사/박사 중 최소 1개의 학교를 입력해 주세요.');
+    }
+  });
+</script>
+
+{% endblock %}

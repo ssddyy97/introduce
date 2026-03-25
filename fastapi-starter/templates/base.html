@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title if title else "FastAPI Starter" }}</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <!-- ✅ Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body onload="lucide.createIcons()">
+  <main class="container">
+    <section class="landing-hero" role="img" aria-label="Landing image"></section>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

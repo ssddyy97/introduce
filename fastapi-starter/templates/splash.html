@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="splash-hero" aria-label="Splash landing image">
+  <div class="overlay">
+    <!-- 전체가 보이도록 변경 -->
+    <img src="/static/landing.jpg" alt="로고" class="splash-image">
+
+    <div class="loading-text">
+      <div class="spinner" aria-label="로딩 중"></div>
+      <h2>로딩 중...</h2>
+      <p>서비스를 준비 중입니다. 잠시만 기다려 주세요.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .splash-hero{
+    position:relative; width:100%;
+    min-height: 70vh; /* 레이아웃 여유 */
+    display:flex; align-items:center; justify-content:center;
+    margin-top: 8px;
+  }
+
+  .overlay{
+    width:100%; max-width: 900px; /* 중앙 정렬 & 가로 폭 제한 */
+    text-align:center; color:#222; padding: 24px 16px;
+  }
+
+  /* 핵심: 전체 이미지가 보이도록 contain 사용 */
+  .splash-image{
+    display:block;
+    max-width: 100%;
+    max-height: 50vh;   /* 화면 높이의 절반까지만 표시 (필요하면 60~70vh로 조정) */
+    width: auto;        /* 비율 유지 */
+    height: auto;       /* 비율 유지 */
+    object-fit: contain;/* 잘림 없이 전체 표시 */
+    margin: 0 auto 24px;
+    border-radius: 8px;
+  }
+
+  .loading-text h2{ margin: 12px 0 6px; font-size: 1.6em; }
+  .loading-text p{ font-size:1.05em; opacity:.85; }
+
+  .spinner{
+    border: 4px solid rgba(0,0,0,.1);
+    width: 56px; height: 56px; border-radius:50%;
+    border-left-color:#039be5; animation: spin 1s linear infinite;
+    margin: 0 auto 14px;
+  }
+  @keyframes spin{ 0%{transform:rotate(0)} 100%{transform:rotate(360deg)} }
+
+  /* 작은 화면에서 여백/크기 살짝 키우기 */
+  @media (max-width: 480px){
+    .splash-image{ max-height: 45vh; }
+  }
+</style>
+
+<script>
+  // 기본 2000ms 후 /home 이동, /?delay=3000 으로 조절 가능
+  (function () {
+    const params = new URLSearchParams(window.location.search);
+    const delay = parseInt(params.get("delay") || "2000", 10);
+    setTimeout(function(){ window.location.href = "/home"; }, isNaN(delay) ? 2000 : delay);
+  })();
+</script>
+{% endblock %}

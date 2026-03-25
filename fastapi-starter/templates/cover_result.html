@@ -1,0 +1,280 @@
+{% extends "base.html" %}
+{% block content %}
+
+<!-- ===== Header / Sticky Action Bar ===== -->
+<header class="nicer-head result-head">
+  <div class="head-left">
+    <div class="eyebrow"><i data-lucide="wand-sparkles"></i> AI COVER LETTER</div>
+    <h2 class="page-title"><i data-lucide="book-check"></i> 최종 자기소개서</h2>
+    <p class="page-sub">선택한 키워드와 분석 결과를 반영하여 완성된 자소서입니다.</p>
+  </div>
+  <div class="head-right sticky-actions">
+    <a class="btn btn-ghost" href="/cover?job={{ cv.job }}"><i data-lucide="edit"></i><span>수정하기</span></a>
+    <button class="btn btn-ghost" id="btn-copy"><i data-lucide="copy"></i><span>전체 복사</span></button>
+    <button class="btn btn-ghost" id="btn-print"><i data-lucide="printer"></i><span>인쇄/저장</span></button>
+    <button class="btn btn-ghost" id="btn-jobkorea"><i data-lucide="search"></i><span>잡코리아 검색</span></button>
+    <button class="btn btn-primary" id="btn-docx"><i data-lucide="file-text"></i><span>DOCX 다운로드</span></button>
+    <a class="btn btn-primary" href="/home"><i data-lucide="home"></i><span>홈으로</span></a>
+  </div>
+</header>
+
+<!-- ===== Content Wrapper ===== -->
+<div class="cv-container">
+  <!-- Left: Main sections -->
+  <div class="cv-main">
+    <article class="card cv-card">
+      <h3 class="cv-title"><i data-lucide="goal"></i> 지원 동기</h3>
+      <div class="cv-body">{{ cv.motive | nl2br }}</div>
+    </article>
+
+    <article class="card cv-card">
+      <h3 class="cv-title"><i data-lucide="rocket"></i> 입사 후 포부</h3>
+      <div class="cv-body">{{ cv.vision | nl2br }}</div>
+    </article>
+
+    <article class="card cv-card">
+      <h3 class="cv-title"><i data-lucide="book-open-text"></i> 성장 배경</h3>
+      <div class="cv-body">{{ cv.background | nl2br }}</div>
+    </article>
+
+    <article class="card cv-card">
+      <h3 class="cv-title"><i data-lucide="smile-plus"></i> 성격 및 장단점</h3>
+      <div class="cv-body">{{ cv.personality | nl2br }}</div>
+    </article>
+  </div>
+
+  <!-- Right: Meta/Keywords -->
+  <aside class="cv-aside">
+    <div class="card meta-card">
+      <h4 class="meta-title"><i data-lucide="sparkles"></i> 강조 키워드</h4>
+      {% if cv.keywords and cv.keywords|length %}
+        <div class="kw-tags">
+          {% for kw in cv.keywords %}
+            <span class="tag"># {{ kw }}</span>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="muted">선택된 키워드가 없습니다.</p>
+      {% endif %}
+    </div>
+
+    <div class="card tip-card">
+      <h4 class="meta-title"><i data-lucide="lightbulb"></i> 제출 팁</h4>
+      <ul class="tips">
+        <li>공고의 핵심 키워드를 본문에 1–2회 자연스럽게 포함하세요.</li>
+        <li>숫자·성과(예: “처리량 30% 개선”)를 한 문장 추가하면 설득력이 큽니다.</li>
+        <li>문단 길이가 길면 3–4문장 단위로 개행하세요.</li>
+      </ul>
+    </div>
+  </aside>
+</div>
+
+<!-- ===== Scripts ===== -->
+<script>
+  window.lucide && lucide.createIcons();
+
+  // 전체 복사
+  document.getElementById('btn-copy')?.addEventListener('click', async () => {
+    const blocks = Array.from(document.querySelectorAll('.cv-card .cv-body'))
+      .map((el, i) => {
+        const title = el.closest('.cv-card')?.querySelector('.cv-title')?.innerText || `항목 ${i+1}`;
+        return `【${title}】\n` + el.innerText.trim();
+      }).join('\n\n');
+    try {
+      await navigator.clipboard.writeText(blocks);
+      toast('복사되었습니다.');
+    } catch (e) {
+      alert('복사에 실패했습니다. 브라우저 권한을 확인하세요.');
+    }
+  });
+
+  // 인쇄
+  document.getElementById('btn-print')?.addEventListener('click', () => {
+    window.print();
+  });
+
+  function toast(msg){
+    let t = document.createElement('div');
+    t.className='toast';
+    t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(()=>t.classList.add('show'), 10);
+    setTimeout(()=>{ t.classList.remove('show'); setTimeout(()=>t.remove(),200); }, 1800);
+  }
+</script>
+
+<!-- ===== Styles ===== -->
+<style>
+  /* Header */
+  .result-head{
+    padding: 18px 0 14px;
+    border-bottom: 1px solid #eef0f4;
+    background: linear-gradient(180deg,#f7f8ff 0%, #ffffff 60%);
+    border-radius: 0 0 16px 16px;
+    margin-bottom: 14px;
+  }
+  .page-title{
+    margin: 2px 0 6px;
+    display:flex; gap:8px; align-items:center;
+    font-size: clamp(1.25rem, 2.2vw, 1.6rem);
+  }
+  .page-sub{ color:#667085; margin:0 }
+  .sticky-actions{
+    display:flex; gap:8px; flex-wrap:wrap; align-items:center;
+    position: sticky; top: 8px; padding: 6px; border-radius: 12px;
+    background: rgba(255,255,255,.85); backdrop-filter: blur(6px);
+    box-shadow: 0 4px 18px rgba(0,0,0,.06);
+  }
+
+  .eyebrow{ font-size:12px; letter-spacing:.12em; text-transform:uppercase; color:#6b7280; display:flex; gap:6px; align-items:center }
+
+  /* Layout */
+  .cv-container{
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  @media (min-width: 980px){
+    .cv-container{ grid-template-columns: minmax(0, 1.6fr) 420px; }
+  }
+
+  /* Cards */
+  .card{
+    background:#fff;
+    border:1px solid #e9ecf3;
+    border-radius:14px;
+    box-shadow: 0 6px 22px rgba(10, 20, 60, .06);
+  }
+  .cv-card{ padding: 20px 22px; }
+  .cv-title{
+    margin: 0 0 12px;
+    display:flex; gap:8px; align-items:center;
+    color:#0b5bd3;
+    font-size: 1.06rem;
+  }
+  .cv-title::after{
+    content:"";
+    flex:1 1 auto; height:1px; margin-left:10px;
+    background: linear-gradient(90deg, #c8ddff, transparent);
+  }
+  .cv-body{
+    color:#151a26;
+    line-height: 1.85;
+    font-size: 1.03rem;
+    letter-spacing: .1px;
+  }
+  .cv-body p{ margin: 0; }
+
+  /* Aside */
+  .cv-aside{ display:flex; flex-direction:column; gap:18px; }
+  .meta-card, .tip-card{ padding: 18px; }
+  .meta-title{
+    margin:0 0 10px; display:flex; gap:8px; align-items:center;
+    font-weight: 700; color:#0f172a;
+  }
+  .muted{ color:#6b7280; }
+  .kw-tags{
+    display:flex; flex-wrap:wrap; gap:8px;
+  }
+  .tag{
+    background:#eef6ff;
+    color:#0b5bd3;
+    padding:6px 10px;
+    border-radius: 999px;
+    border: 1px solid #cfe3ff;
+    font-size: .92rem;
+  }
+  .tips{ padding-left: 18px; margin: 0; color:#334155; line-height:1.7 }
+  .tips li + li{ margin-top:6px }
+
+  /* Buttons */
+  .btn{
+    display:inline-flex; align-items:center; gap:8px;
+    padding:10px 14px; border-radius:10px;
+    border:1px solid #e5e7eb; background:#fff; text-decoration:none; cursor:pointer;
+    font-weight: 600;
+  }
+  .btn-ghost:hover{ background:#f7f8ff; }
+  .btn-primary{ background:#5a67ff; color:#fff; border-color:#5a67ff }
+  .btn-primary:hover{ filter: brightness(0.98); }
+
+  /* Toast */
+  .toast{
+    position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(12px);
+    background:#111827; color:#fff; padding:10px 14px; border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.18);
+    opacity:0; transition: all .2s ease;
+    z-index: 50; font-size: .95rem;
+  }
+  .toast.show{ opacity:1; transform: translateX(-50%) translateY(0); }
+
+  /* Print */
+  @media print{
+    .sticky-actions, .btn, .eyebrow { display:none !important; }
+    .result-head{ background:none; border:0; box-shadow:none; }
+    .cv-container{ grid-template-columns: 1fr; gap: 12px; }
+    .card{ border: 0; box-shadow:none; }
+    .cv-card{ page-break-inside: avoid; }
+    .cv-title::after{ display:none; }
+    body{ color:#000; }
+  }
+</style>
+
+<script>window.lucide && lucide.createIcons()
+const CV = {{ cv | tojson }};
+
+  // 1) 잡코리아 검색: 키워드 → 검색 URL 오픈
+  document.getElementById('btn-jobkorea')?.addEventListener('click', () => {
+    const kws = (CV.keywords || []).slice(0, 5);
+    let query = kws.join(' ').trim();
+    if (!query) {
+      // 키워드가 없으면 간단한 기본값 제안
+      query = prompt('검색 키워드가 없습니다. 직접 입력해주세요.', '백엔드 개발자 Spring MySQL');
+      if (!query) return;
+    }
+    const url = `https://www.jobkorea.co.kr/Search/?stext=${encodeURIComponent(query)}`;
+    window.open(url, '_blank');
+  });
+
+  // 2) DOCX 다운로드: 서버에 JSON 보내고 blob 저장
+  document.getElementById('btn-docx')?.addEventListener('click', async () => {
+    const payload = {
+      job: CV.job || '',
+      motive: CV.motive || document.querySelector('.cv-card:nth-of-type(1) .cv-body')?.innerText || '',
+      vision: CV.vision || document.querySelector('.cv-card:nth-of-type(2) .cv-body')?.innerText || '',
+      background: CV.background || document.querySelector('.cv-card:nth-of-type(3) .cv-body')?.innerText || '',
+      personality: CV.personality || document.querySelector('.cv-card:nth-of-type(4) .cv-body')?.innerText || '',
+      keywords: CV.keywords || []
+    };
+
+    const btn = document.getElementById('btn-docx');
+    const orig = btn.innerHTML;
+    btn.disabled = true; btn.innerHTML = '<i data-lucide="loader-2" class="spin"></i><span>생성 중…</span>'; window.lucide && lucide.createIcons();
+
+    try {
+      const res = await fetch('/api/export/docx', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error('서버 오류');
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const ts = new Date().toISOString().slice(0,19).replace(/[:T]/g,'-');
+      a.href = url;
+      a.download = `자기소개서_${CV.job || 'doc'}_${ts}.docx`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      toast('DOCX가 다운로드되었습니다.');
+    } catch (e) {
+      alert('DOCX 생성에 실패했습니다.');
+    } finally {
+      btn.disabled = false; btn.innerHTML = orig; window.lucide && lucide.createIcons();
+    }
+  });
+</script>
+
+{% endblock %}
